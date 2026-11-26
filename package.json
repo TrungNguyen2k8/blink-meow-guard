@@ -1,0 +1,14 @@
+{
+  "name": "blink-meow-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-time face & blink tracking where every blink must be answered with a meow within 2 seconds or a red WARNING siren triggers.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18"
+  }
+}

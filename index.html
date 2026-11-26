@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BLINK // MEOW GUARD — 2.00s Biometric Surveillance Terminal</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080b10'/%3E%3Crect x='6' y='6' width='52' height='52' rx='10' fill='none' stroke='%2322d3ee' stroke-width='3'/%3E%3Cpath d='M14 32 Q32 16 50 32 Q32 48 14 32 Z' fill='none' stroke='%2322d3ee' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2322d3ee'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-state="IDLE">
+    <div class="ambient-grid" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <!-- Top Command Header -->
+      <header class="topbar">
+        <div class="brand-cluster">
+          <div class="brand-emblem" aria-hidden="true">
+            <span class="emblem-ring"></span>
+            <span class="emblem-core"></span>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">BLINK <span class="brand-slash">//</span> MEOW GUARD</h1>
+            <span class="brand-meta">OPTICAL BLINK TRACKER · 2.00s VOCAL COMPLIANCE</span>
+          </div>
+        </div>
+
+        <div class="status-pill" id="status-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-label" id="status-pill-text">STANDBY</span>
+        </div>
+
+        <div class="command-actions">
+          <button type="button" class="btn btn-primary" id="btn-arm">
+            <span class="btn-icon" aria-hidden="true">◉</span>
+            <span id="btn-arm-label">ARM CAMERA &amp; MIC</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-demo">
+            <span class="btn-icon" aria-hidden="true">◈</span>
+            <span id="btn-demo-label">DEMO MODE</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-mute" aria-pressed="false">
+            <span class="btn-icon" id="btn-mute-icon" aria-hidden="true">🔊</span>
+            <span id="btn-mute-label">MUTE SIREN</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Split Stage -->
+      <main class="stage">
+        <!-- Left (~60%): Live Face Tracking Viewport -->
+        <section class="viewport-panel" aria-label="Live Face Tracking Viewport">
+          <div class="monitor-frame" id="monitor-frame">
+            <video id="camera-video" playsinline muted autoplay></video>
+            <canvas id="tracking-canvas" width="960" height="600"></canvas>
+
+            <div class="monitor-scanlines" aria-hidden="true"></div>
+
+            <!-- Tactical HUD Corner Reticles -->
+            <div class="hud-corner tl" aria-hidden="true"></div>
+            <div class="hud-corner tr" aria-hidden="true"></div>
+            <div class="hud-corner bl" aria-hidden="true"></div>
+            <div class="hud-corner br" aria-hidden="true"></div>
+
+            <!-- Top HUD Telemetry Strip -->
+            <div class="hud-top-bar">
+              <div class="hud-chip" id="tracking-source-chip">
+                <span class="hud-dot" id="tracking-source-dot"></span>
+                <span id="tracking-source-text">OPTICAL FEED OFFLINE</span>
+                <span class="hud-sep">·</span>
+                <span id="tracking-fps-text">0 FPS</span>
+              </div>
+
+              <div class="hud-right-chips">
+                <div class="hud-chip hud-chip-grace hidden" id="grace-chip">
+                  <span>POST-ALARM GRACE</span>
+                </div>
+                <div class="hud-chip" id="face-lock-chip">
+                  <span id="face-lock-text">NO TARGET</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Discreet Permission / Fallback Notice Banner -->
+            <div class="notice-banner hidden" id="notice-banner" role="alert">
+              <span class="notice-text" id="notice-text"></span>
+              <button type="button" class="btn-mini" id="btn-notice-demo">USE DEMO MODE</button>
+              <button type="button" class="btn-mini-close" id="btn-notice-close" aria-label="Dismiss notice">✕</button>
+            </div>
+
+            <!-- In-Viewport Meow Accepted Emerald Flash Toast -->
+            <div class="meow-toast" id="meow-toast" aria-live="polite">
+              <span class="meow-toast-icon" aria-hidden="true">✓</span>
+              <span id="meow-toast-text">MEOW ACCEPTED • 0.58s</span>
+            </div>
+
+            <!-- Subtle IDLE Standby Prompt Overlay -->
+            <div class="idle-overlay" id="idle-overlay">
+              <div class="idle-reticle" aria-hidden="true">
+                <svg viewBox="0 0 80 80" width="64" height="64">
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55" />
+                  <circle cx="40" cy="40" r="14" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.85" />
+                  <line x1="40" y1="2" x2="40" y2="16" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="40" y1="64" x2="40" y2="78" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="2" y1="40" x2="16" y2="40" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="64" y1="40" x2="78" y2="40" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+              </div>
+              <h2 class="idle-title">BIOMETRIC GUARD STANDING BY</h2>
+              <p class="idle-subtitle">
+                Press <strong>ARM CAMERA &amp; MIC</strong> to start live tracking, or try <strong>DEMO MODE</strong>.
+                <br />
+                Every detected eye blink must be answered with an audible <strong>"meow"</strong> within <strong id="idle-deadline-label">2.00s</strong>.
+              </p>
+              <div class="idle-cta-row">
+                <button type="button" class="btn btn-primary" id="btn-idle-arm">ARM CAMERA &amp; MIC</button>
+                <button type="button" class="btn btn-secondary" id="btn-idle-demo">LAUNCH DEMO MODE</button>
+              </div>
+            </div>
+
+            <!-- Bottom HUD Eye Closure Bars -->
+            <div class="hud-bottom-bar">
+              <div class="eye-meter">
+                <div class="eye-meter-head">
+                  <span class="eye-label">L-EYE CLOSURE</span>
+                  <span class="eye-val" id="left-eye-val">0%</span>
+                </div>
+                <div class="eye-track">
+                  <div class="eye-fill" id="left-eye-bar" style="width: 0%"></div>
+                  <div class="eye-threshold-tick" id="left-eye-tick" style="left: 46%"></div>
+                </div>
+              </div>
+
+              <div class="eye-state-badge" id="eye-state-badge">EYES OPEN</div>
+
+              <div class="eye-meter">
+                <div class="eye-meter-head">
+                  <span class="eye-label">R-EYE CLOSURE</span>
+                  <span class="eye-val" id="right-eye-val">0%</span>
+                </div>
+                <div class="eye-track">
+                  <div class="eye-fill" id="right-eye-bar" style="width: 0%"></div>
+                  <div class="eye-threshold-tick" id="right-eye-tick" style="left: 46%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Test / Simulation Control Strip -->
+          <div class="sim-bar">
+            <div class="sim-label-group">
+              <span class="sim-tag">SIMULATION TRIGGERS</span>
+              <span class="sim-mode-hint" id="sim-mode-hint">Works in Demo or Live mode</span>
+            </div>
+            <div class="sim-buttons">
+              <button type="button" class="btn-sim" id="btn-sim-blink">
+                <span>Simulate Blink</span>
+                <kbd>B</kbd>
+              </button>
+              <button type="button" class="btn-sim btn-sim-meow" id="btn-sim-meow">
+                <span>Simulate Meow</span>
+                <kbd>Space</kbd>
+              </button>
+              <button type="button" class="btn-sim btn-sim-danger" id="btn-test-alarm">
+                <span>Test Alarm</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right (~40%): 2.00s Meow Reactor & Telemetry Stack -->
+        <aside class="telemetry-stack" aria-label="Countdown Reactor and Telemetry">
+          <!-- Card 1: 2.00s Countdown Reactor -->
+          <section class="card reactor-card" id="reactor-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-index">01</span>
+                <h2 class="card-title"><span id="reactor-title-sec">2.00s</span> MEOW REACTOR</h2>
+              </div>
+              <div class="pending-pill" id="pending-pill">
+                <span class="pending-dot" aria-hidden="true"></span>
+                <span id="pending-pill-text">0 PENDING</span>
+              </div>
+            </div>
+
+            <div class="reactor-body">
+              <div class="gauge-wrap">
+                <svg class="countdown-svg" viewBox="0 0 140 140" aria-hidden="true">
+                  <circle class="gauge-outer-ticks" cx="70" cy="70" r="64" />
+                  <circle class="gauge-track" cx="70" cy="70" r="54" />
+                  <circle
+                    class="gauge-progress"
+                    id="countdown-arc"
+                    cx="70"
+                    cy="70"
+                    r="54"
+                    stroke-dasharray="339.292"
+                    stroke-dashoffset="0"
+                  />
+                </svg>
+                <div class="gauge-center">
+                  <div class="countdown-time" id="countdown-time">2.00s</div>
+                  <div class="countdown-unit" id="countdown-unit">DEADLINE</div>
+                </div>
+              </div>
+
+              <div class="reactor-readout">
+                <div class="reactor-headline" id="reactor-headline">SYSTEM STANDBY</div>
+                <p class="reactor-sub" id="reactor-sub">
+                  Arm camera &amp; mic or start Demo Mode to activate the 2.00s blink-to-meow rule.
+                </p>
+                <div class="debt-strip" id="debt-strip">
+                  <span class="debt-strip-label">BLINK QUEUE</span>
+                  <div class="debt-pills" id="debt-pills">
+                    <span class="debt-empty">CLEAR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 2: Live Meow Audio Analyzer -->
+          <section class="card audio-card" id="audio-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-index">02</span>
+                <h2 class="card-title">MEOW AUDIO ANALYZER</h2>
+              </div>
+              <div class="badge-row">
+                <span class="mini-badge" id="mic-badge">MIC OFF</span>
+                <span class="mini-badge" id="speech-badge">STT OFF</span>
+              </div>
+            </div>
+
+            <div class="audio-scope-wrap">
+              <canvas id="audio-canvas" width="440" height="66"></canvas>
+              <div class="scope-overlay-meta">
+                <span id="pitch-readout">PITCH: — Hz</span>
+                <span id="voiced-readout">IDLE</span>
+              </div>
+            </div>
+
+            <div class="confidence-row">
+              <div class="confidence-head">
+                <span class="conf-label">MEOW CONFIDENCE</span>
+                <span class="conf-val" id="meow-conf-val">0%</span>
+              </div>
+              <div class="conf-track">
+                <div class="conf-fill" id="meow-conf-bar" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="audio-footer">
+              <div class="transcript-chip" id="transcript-chip" title="Live speech transcript boost">
+                <span class="transcript-tag">STT</span>
+                <span class="transcript-text" id="transcript-text">Listening for "meow"...</span>
+              </div>
+
+              <div class="sensitivity-group" id="sensitivity-group" role="group" aria-label="Meow Sensitivity">
+                <button type="button" class="sens-btn active" data-sensitivity="smart">Smart</button>
+                <button type="button" class="sens-btn" data-sensitivity="strict">Strict</button>
+                <button type="button" class="sens-btn" data-sensitivity="forgiving">Forgiving</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 3: Session Stats, Incident Log & Calibration -->
+          <section class="card stats-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-index">03</span>
+                <h2 class="card-title">TELEMETRY &amp; INCIDENT LOG</h2>
+              </div>
+              <span class="avg-readout" id="avg-reaction-badge">AVG: —</span>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-tile">
+                <span class="kpi-label">STREAK</span>
+                <span class="kpi-val kpi-streak" id="stat-streak">0</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="kpi-label">BLINKS</span>
+                <span class="kpi-val" id="stat-blinks">0</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="kpi-label">FASTEST</span>
+                <span class="kpi-val kpi-fastest" id="stat-best">—</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="kpi-label">VIOLATIONS</span>
+                <span class="kpi-val kpi-violations" id="stat-violations">0</span>
+              </div>
+            </div>
+
+            <div class="event-log-wrap">
+              <ul class="event-log" id="event-log" aria-label="Recent guard events">
+                <li class="event-item event-sys">
+                  <span class="event-time">--:--:--</span>
+                  <span class="event-tag">SYS</span>
+                  <span class="event-msg">Terminal initialized. Awaiting arming command.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="tuning-strip" aria-label="Guard Tuning Controls">
+              <label class="tuning-control">
+                <span class="tuning-head">
+                  <span>BLINK THR</span>
+                  <span class="tuning-val" id="val-blink-thr">0.46</span>
+                </span>
+                <input type="range" id="slider-blink-thr" min="0.25" max="0.75" step="0.02" value="0.46" />
+              </label>
+
+              <label class="tuning-control">
+                <span class="tuning-head">
+                  <span>DEADLINE</span>
+                  <span class="tuning-val" id="val-deadline">2.0s</span>
+                </span>
+                <input type="range" id="slider-deadline" min="1.0" max="4.0" step="0.1" value="2.0" />
+              </label>
+
+              <label class="tuning-control">
+                <span class="tuning-head">
+                  <span>SIREN VOL</span>
+                  <span class="tuning-val" id="val-siren-vol">72%</span>
+                </span>
+                <input type="range" id="slider-siren-vol" min="0" max="100" step="2" value="72" />
+              </label>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <!-- FULL-SCREEN EMERGENCY RED WARNING ALARM OVERLAY -->
+    <div
+      class="alarm-overlay"
+      id="alarm-overlay"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="alarm-headline"
+      aria-describedby="alarm-subline"
+      aria-hidden="true"
+    >
+      <div class="alarm-strobe-layer" aria-hidden="true"></div>
+      <div class="alarm-grid-layer" aria-hidden="true"></div>
+
+      <div class="hazard-stripe hazard-top" aria-hidden="true"></div>
+
+      <div class="alarm-core">
+        <div class="alarm-siren-badge" id="alarm-siren-badge">
+          <span class="alarm-siren-dot" aria-hidden="true"></span>
+          <span id="alarm-siren-text">SIREN ACTIVE</span>
+        </div>
+
+        <h1 class="alarm-headline" id="alarm-headline">
+          <span class="alarm-tri" aria-hidden="true">⚠</span>
+          <span>WARNING!</span>
+          <span class="alarm-tri" aria-hidden="true">⚠</span>
+        </h1>
+
+        <p class="alarm-subline" id="alarm-subline">
+          UNANSWERED BLINK — 2.00s MEOW DEADLINE EXCEEDED
+        </p>
+
+        <div class="alarm-overdue-box">
+          <span class="alarm-overdue-label">OVERDUE</span>
+          <span class="alarm-overdue-val" id="alarm-overdue">+0.00s</span>
+        </div>
+
+        <div class="alarm-actions">
+          <button type="button" class="btn-alarm-ack" id="btn-ack-alarm">
+            ACKNOWLEDGE &amp; RESET <kbd>SPACE</kbd>
+          </button>
+          <button type="button" class="btn-alarm-mute" id="btn-alarm-mute">
+            <span id="btn-alarm-mute-label">MUTE SIREN</span> <kbd>M</kbd>
+          </button>
+        </div>
+      </div>
+
+      <div class="hazard-stripe hazard-bottom" aria-hidden="true"></div>
+    </div>
+
+    <script type="module" src="./src/app.mjs"></script>
+  </body>
+</html>
